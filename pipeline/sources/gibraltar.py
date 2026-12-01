@@ -109,6 +109,39 @@ def interpretar(b):
     return mensual, anual, aeronaves, carga
 
 
+AEROPUERTO = "https://gibraltarairport.gi/about-us/air-traffic-statistics"
+
+
+def avance_aeropuerto(desde):
+    """Meses posteriores a `desde` ('AAAA-MM') con los PDF mensuales del propio
+    aeropuerto (gibraltarairport.gi), que salen cada mes mientras el informe del
+    Gobierno sale una vez al ano. Miden lo mismo (llegadas + salidas de
+    pasajeros): en 2025 el aeropuerto da 437.172 y el Gobierno 435.300, un 0,4 %
+    de diferencia por el redondeo a centenas del informe.
+    Devuelve ({'AAAA-MM': pasajeros}, url_del_ultimo_pdf)."""
+    html = get(AEROPUERTO, timeout=60).decode("utf-8", "replace")
+    enlaces = {}
+    for m in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, re.S | re.I):
+        t = re.search(r"(20\d\d)\s+AIR TRAFFIC STATISTICS", re.sub(r"<[^>]+>", " ", m.group(2)), re.I)
+        if t:
+            enlaces[int(t.group(1))] = urllib.parse.urljoin(AEROPUERTO, m.group(1).replace(" ", "%20"))
+    import pypdf
+    meses, url = {}, None
+    for anio in sorted(a for a in enlaces if a >= int(desde[:4])):
+        b = get(enlaces[anio], timeout=120, reintentos=2)
+        texto = "\n".join((p.extract_text() or "") for p in pypdf.PdfReader(io.BytesIO(b)).pages)
+        for l in texto.splitlines():
+            mm = re.match(r"^(" + "|".join(MESES) + r")\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\b", l.strip())
+            if not mm:
+                continue
+            lleg, sal, tot = (int(mm.group(i).replace(",", "")) for i in (2, 3, 4))
+            per = f"{anio}-{MESES.index(mm.group(1)) + 1:02d}"
+            if tot and lleg + sal == tot and per > desde:
+                meses[per] = tot
+                url = enlaces[anio]
+    return meses, url
+
+
 def recoger(anio_actual):
     anio_inf, b, url = descargar(anio_actual)
     mensual, anual, aeronaves, carga = interpretar(b)
@@ -146,4 +179,19 @@ def recoger(anio_actual):
     if oficial and abs(suma - oficial) / oficial > 0.02:
         aviso(f"Gibraltar {ult}: la suma mensual ({suma:,}) no cuadra con la anual ({oficial:,})")
     ok(f"Gibraltar: informe {anio_inf}, {len(x)} meses ({x[0]} a {x[-1]}), {ult}: {oficial:,} pasajeros")
+
+    # Meses posteriores al informe, con el dato mensual del aeropuerto. No traen
+    # plazas ofertadas: la ocupacion mensual queda en blanco esos meses.
+    try:
+        extra, url_av = avance_aeropuerto(x[-1])
+    except Exception as e:                                        # noqa: BLE001
+        extra, url_av = {}, None
+        aviso(f"Gibraltar: sin avance mensual del aeropuerto ({e})")
+    if extra:
+        nuevos = sorted(extra)
+        res["avance"] = {"desde": nuevos[0], "hasta": nuevos[-1], "url": url_av}
+        res["x"] += nuevos
+        res["pax"] += [extra[p] for p in nuevos]
+        res["ofertadas"] += [None] * len(nuevos)
+        ok(f"Gibraltar: avance del aeropuerto {nuevos[0]} a {nuevos[-1]}")
     return res

@@ -210,7 +210,7 @@
             {
               titulo: 'Pasajeros mensuales · aeropuertos medianos y Gibraltar', sub: 'Granada-Jaén, Almería, Jerez y Gibraltar',
               chips: [CH_MES], fuente: F_MIX, ancho: 'full',
-              nota: 'Gibraltar publica su serie mensual una vez al año: llega hasta ' + Obs.periodo(ult(GIB.x), 'mes') + '. Córdoba (entre 200 y 5.000 pasajeros al mes) no se ve a esta escala: está en la tabla de la pestaña Aena.',
+              nota: 'Gibraltar llega hasta ' + Obs.periodo(ult(GIB.x), 'mes') + (GIB.avance ? ' (los meses desde ' + Obs.periodo(GIB.avance.desde, 'mes') + ' son el avance mensual del propio aeropuerto)' : '') + '. Córdoba (entre 200 y 5.000 pasajeros al mes) no se ve a esta escala: está en la tabla de la pestaña Aena.',
               spec: {
                 type: 'line', xType: 'mes', x: AE.x, yFormat: 'num', zoom: true, zoomDesde: '2023-01',
                 series: [
@@ -413,7 +413,7 @@
     {
       id: 'gibraltar', nombre: 'Gibraltar',
       titulo: 'Aeropuerto de Gibraltar',
-      desc: 'La única fuente oficial es el informe anual de la oficina de estadística de Gibraltar, que recoge los pasajeros de pago en vuelos regulares y charter. ' +
+      desc: 'La fuente oficial es el informe anual de la oficina de estadística de Gibraltar, que recoge los pasajeros de pago en vuelos regulares y charter; los meses posteriores al último informe salen del avance mensual que publica el propio aeropuerto. ' +
         'Base militar británica con uso civil; no pertenece a la red de Aena.',
       render: function () {
         var A = GIB.anual, n = A.x.length - 1;
@@ -440,7 +440,8 @@
             {
               titulo: 'Pasajeros al mes', sub: 'Llegadas más salidas, vuelos regulares y charter',
               chips: [CH_ANUAL], fuente: F_GIB, ancho: 'full',
-              nota: 'El informe da miles con un decimal: la resolución es de 100 pasajeros.',
+              nota: 'El informe del Gobierno da miles con un decimal: la resolución es de 100 pasajeros.' +
+                (GIB.avance ? ' Desde ' + Obs.periodo(GIB.avance.desde, 'mes') + ' el dato es el avance mensual del aeropuerto (gibraltarairport.gi), exacto al pasajero, hasta que salga el informe anual; en 2025 las dos fuentes difieren un 0,4 %.' : ''),
               spec: { type: 'line', xType: 'mes', x: GIB.x, yFormat: 'num', zoom: true, zoomDesde: '2019-01',
                       series: [{ name: 'Pasajeros', data: GIB.pax }] }
             },
@@ -467,7 +468,7 @@
                       series: [{ name: 'Regulares', data: ae.regulares }, { name: 'No regulares', data: ae.no_regulares }] }
             },
             {
-              titulo: 'Ocupación mensual', sub: 'Plazas ocupadas sobre ofertadas, cada mes',
+              titulo: 'Ocupación mensual', sub: 'Plazas ocupadas sobre ofertadas, cada mes (solo con el informe anual: el avance del aeropuerto no da plazas)',
               chips: [CH_ANUAL], fuente: F_GIB,
               spec: { type: 'line', xType: 'mes', x: GIB.x, yFormat: 'pct', zoom: true, zoomDesde: '2019-01',
                       series: [{ name: 'Ocupación', data: lfMes }] }
