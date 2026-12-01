@@ -35,6 +35,8 @@
   /* ------------------------------------------------------------- Fuentes */
 
   var F_AENA = { txt: 'Aena · Informes mensuales de tráfico', url: 'https://www.aena.es/es/estadisticas/informes-mensuales.html' };
+  var CAA = D.caa || null;
+  var F_CAA = { txt: 'UK Civil Aviation Authority · tabla 12.1', url: (CAA && CAA.url) || 'https://www.caa.co.uk/data-and-analysis/uk-aviation-market/airports/uk-airport-data/' };
   var F_GIB = { txt: 'HM Government of Gibraltar · Air Traffic Survey ' + (GIB.informe || ''), url: GIB.url || 'https://www.gibraltar.gov.gi/statistics' };
   var F_EU = { txt: 'Eurostat · avia_par_es (tráfico por ruta)', url: EU.url || 'https://ec.europa.eu/eurostat/databrowser/view/avia_par_es/default/table' };
   var F_MIX = { txt: 'Aena · Gobierno de Gibraltar', url: 'https://www.aena.es/es/estadisticas/informes-mensuales.html' };
@@ -357,7 +359,8 @@
         return {
           nota: '<b>Retraso de la fuente:</b> España envía estos datos a Eurostat con más de un año de retraso; ahora llegan hasta ' +
             Obs.periodo(EU.ultimo, 'mes') + '. El colector los incorpora solos cuando Eurostat los publica. ' +
-            'Gibraltar no figura en Eurostat, pero su informe confirma que todos sus vuelos regulares son con el Reino Unido.',
+            'Gibraltar no figura en Eurostat, pero su informe confirma que todos sus vuelos regulares son con el Reino Unido.' +
+            (CAA ? ' Para el mercado británico hay un dato mucho más reciente, el de la autoridad de aviación del Reino Unido (CAA), hasta ' + Obs.periodo(ult(CAA.x), 'mes') + ': está en la tarjeta «Pasajeros con el Reino Unido, mes a mes».' : ''),
           notaTipo: 'warn',
           hero: {
             valor: cuota('AGP', 'Reino Unido'), formato: pctF,
@@ -380,6 +383,14 @@
               chips: [CH_ANUAL], fuente: F_MIX_EU, alto: 'tall',
               spec: barh(EURO.map(function (a) { return [nom(a), cuota(a, 'Reino Unido')]; }).concat([[nom('GIB'), 100]]), '% Reino Unido', pctF)
             },
+          ].concat(CAA ? [{
+              titulo: 'Pasajeros con el Reino Unido, mes a mes', sub: 'Vuelos entre aeropuertos británicos y cada aeropuerto, en los dos sentidos',
+              chips: [CH_MES], fuente: F_CAA, ancho: 'full',
+              nota: 'Contados por los aeropuertos británicos (CAA, tabla 12.1), con unos dos meses de retraso. Solo las rutas con el Reino Unido: no es el total del aeropuerto y no se suma con Aena. Granada-Jaén y Córdoba no tienen vuelos con el Reino Unido.',
+              spec: { type: 'line', xType: 'mes', x: CAA.x, yFormat: 'num', zoom: true, zoomDesde: '2023-01',
+                      series: ['AGP', 'SVQ', 'LEI', 'XRY', 'GIB'].filter(function (a) { return (CAA.pax[a] || []).some(function (v) { return v; }); })
+                        .map(function (a) { return { name: nom(a), data: CAA.pax[a] }; }) }
+            }] : []).concat([
             {
               titulo: 'Pasajeros por país', sub: 'País del aeropuerto de origen o destino, último año completo',
               chips: [CH_ANUAL], fuente: F_EU,
@@ -404,7 +415,7 @@
               control: { label: 'Aeropuerto', valor: 'AGP', opciones: opcionesAp(EURO), spec: ocup },
               spec: ocup('AGP')
             }
-          ]
+          ])
         };
       }
     },

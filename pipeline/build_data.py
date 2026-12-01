@@ -25,12 +25,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from sources import aena, eurostat, gibraltar          # noqa: E402
+from sources import aena, caa, eurostat, gibraltar     # noqa: E402
 from sources.comun import escribir_js, paso, ok, aviso  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(RAIZ, "data", "data.js")
 CACHE_AENA = os.path.join(RAIZ, "pipeline", "cache", "aena.json")
+CACHE_CAA = os.path.join(RAIZ, "pipeline", "cache", "caa.json")
 
 AENA_IATA = list(aena.AEROPUERTOS)          # AGP SVQ GRX LEI XRY ODB MAD BCN
 VERANO = ("06", "07", "08", "09")
@@ -115,10 +116,21 @@ def recoger(previo):
         if previo and "euro" in previo:
             datos["euro"] = previo["euro"]
 
+    # --- UK CAA -------------------------------------------------------------
+    paso("UK CAA - pasajeros en rutas con el Reino Unido (tabla 12.1)")
+    try:
+        datos["caa"] = caa.recoger(CACHE_CAA)
+    except Exception as e:                                        # noqa: BLE001
+        fallos.append(f"CAA: {e}")
+        aviso(f"CAA: {e}")
+        if previo and "caa" in previo:
+            datos["caa"] = previo["caa"]
+
     datos["comun"] = comun(datos)
     datos["meta"]["ultimo_periodo"] = (datos.get("aena") or {}).get("x", [None])[-1]
     datos["meta"]["ultimo_eurostat"] = (datos.get("euro") or {}).get("ultimo")
     datos["meta"]["ultimo_gib"] = ((datos.get("gib") or {}).get("x") or [None])[-1]
+    datos["meta"]["ultimo_caa"] = ((datos.get("caa") or {}).get("x") or [None])[-1]
     datos["meta"]["fallos"] = fallos
     return datos, fallos
 
